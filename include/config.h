@@ -60,6 +60,9 @@
 #define RADAR_KIN_WINDOW_MS    1000  // window for the range-vs-Doppler check
 #define RADAR_GHOST_RATE_CMS   50    // a contact sliding in range faster than this...
 #define RADAR_GHOST_DOPPLER_MAX_CMS 8  // ...while its Doppler speed never exceeds this is a ghost
+#define RADAR_TRACK_GATE_MM    1200  // a radar target this close to a track continues it (else: new track)
+#define RADAR_HOLDER_MM        600   // tracks closer than this (the holder, seen through the radar's back)
+                                     // never hide other contacts as "duplicates"
 // Sensitivity modes (short press). MEDIUM uses the four values above; LOW is
 // stricter (fewer ghosts, slower to show people), HIGH shows people faster and
 // closer but lets more false contacts through.

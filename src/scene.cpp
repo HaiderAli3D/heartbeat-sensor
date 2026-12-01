@@ -60,45 +60,94 @@ bool Scene::kinematicsOk(Track& t, uint32_t now, int ghostRateCms) {
   return !(rangeRate > ghostRateCms && maxV <= RADAR_GHOST_DOPPLER_MAX_CMS);
 }
 
+// Feeds one radar measurement into a track: smoothing, history, ghost check, confirmation.
+void Scene::updateTrack(Track& tr, float x, float y, int16_t speed, uint32_t now, int confirm,
+                        int nearConfirm, int ghostRateCms) {
+  const float range = sqrtf(x * x + y * y);
+  if (!tr.valid) {
+    resetTrack(tr);
+    tr.x = x; tr.y = y;
+  } else {
+    tr.x += (x - tr.x) * 0.5f;
+    tr.y += (y - tr.y) * 0.5f;
+  }
+  tr.valid = true;
+  tr.lastSeen = now;
+  tr.histT[tr.histHead] = now;
+  tr.histR[tr.histHead] = range;
+  tr.histV[tr.histHead] = speed;
+  tr.histHead = (tr.histHead + 1) % HIST;
+  if (tr.histLen < HIST) tr.histLen++;
+
+  if (!kinematicsOk(tr, now, ghostRateCms)) {
+    tr.hits = 0;            // implausible: hide it and make it earn its way back
+    tr.confirmed = false;
+  } else {
+    if (tr.hits < 255) tr.hits++;
+    const int need = range < RADAR_NEAR_MM ? nearConfirm : confirm;
+    if (tr.hits >= need) tr.confirmed = true;
+  }
+}
+
 void Scene::onRadarFrame(const RadarTarget t[3], uint32_t now) {
   lastFrame_ = now;
   everFrame_ = true;
   const SensParams& sp = SENS[sensIdx < SENS_MODES ? sensIdx : 1];
+
+  // Measurements worth tracking. Too close = the holder's own hands/body, not a contact.
+  float mx[3], my[3];
+  int16_t mv[3];
+  bool mUsed[3] = {false, false, false};
+  int nm = 0;
   for (int i = 0; i < 3; i++) {
-    Track& tr = tracks_[i];
+    if (!t[i].valid) continue;
     const float x = RADAR_FLIP_X ? -t[i].x : t[i].x;
     const float y = t[i].y;
-    const float range = sqrtf(x * x + y * y);
-    // Too close: the holder's own hands/body, not a contact.
-    if (t[i].valid && range >= sp.minRangeMm) {
-      // If the slot jumped a long way it is probably a different person: start over.
-      float jx = x - tr.x, jy = y - tr.y;
-      if (!tr.valid || (jx * jx + jy * jy) > 1200.0f * 1200.0f) {
-        resetTrack(tr);
-        tr.x = x; tr.y = y;
-      } else {
-        tr.x += (x - tr.x) * 0.5f;
-        tr.y += (y - tr.y) * 0.5f;
-      }
-      tr.valid = true;
-      tr.lastSeen = now;
-      tr.histT[tr.histHead] = now;
-      tr.histR[tr.histHead] = range;
-      tr.histV[tr.histHead] = t[i].speed;
-      tr.histHead = (tr.histHead + 1) % HIST;
-      if (tr.histLen < HIST) tr.histLen++;
+    if (sqrtf(x * x + y * y) < sp.minRangeMm) continue;
+    mx[nm] = x; my[nm] = y; mv[nm] = t[i].speed; nm++;
+  }
 
-      if (!kinematicsOk(tr, now, sp.ghostRateCms)) {
-        tr.hits = 0;            // implausible: hide it and make it earn its way back
-        tr.confirmed = false;
-      } else {
-        if (tr.hits < 255) tr.hits++;
-        const int need = range < RADAR_NEAR_MM ? sp.nearConfirm : sp.confirm;
-        if (tr.hits >= need) tr.confirmed = true;
+  // Match measurements to existing tracks by position, nearest pair first. The
+  // radar reshuffles its 3 slots when people come and go; matching by slot
+  // number would restart a person's confirmation every time that happens.
+  bool tUsed[3] = {false, false, false};
+  const float gate2 = (float)RADAR_TRACK_GATE_MM * RADAR_TRACK_GATE_MM;
+  for (;;) {
+    float best = gate2;
+    int bi = -1, bj = -1;
+    for (int i = 0; i < 3; i++) {
+      if (tUsed[i] || !tracks_[i].valid) continue;
+      for (int j = 0; j < nm; j++) {
+        if (mUsed[j]) continue;
+        const float dx = mx[j] - tracks_[i].x, dy = my[j] - tracks_[i].y;
+        const float d2 = dx * dx + dy * dy;
+        if (d2 < best) { best = d2; bi = i; bj = j; }
       }
-    } else if (tr.valid && now - tr.lastSeen > 400) {
-      resetTrack(tr);
     }
+    if (bi < 0) break;
+    tUsed[bi] = mUsed[bj] = true;
+    updateTrack(tracks_[bi], mx[bj], my[bj], mv[bj], now, sp.confirm, sp.nearConfirm, sp.ghostRateCms);
+  }
+
+  // Tracks that got nothing this frame: drop them once they've been gone a while.
+  // Their slot is then free for a new measurement.
+  for (int i = 0; i < 3; i++)
+    if (!tUsed[i] && tracks_[i].valid && now - tracks_[i].lastSeen > 400) resetTrack(tracks_[i]);
+
+  // Leftover measurements start new tracks in free slots. If all slots are busy,
+  // replace the stalest track that wasn't updated this frame.
+  for (int j = 0; j < nm; j++) {
+    if (mUsed[j]) continue;
+    int slot = -1;
+    for (int i = 0; i < 3; i++) {
+      if (tUsed[i]) continue;
+      if (!tracks_[i].valid) { slot = i; break; }  // a free slot always wins
+      if (slot < 0 || tracks_[i].lastSeen < tracks_[slot].lastSeen) slot = i;
+    }
+    if (slot < 0) break;
+    resetTrack(tracks_[slot]);
+    tUsed[slot] = mUsed[j] = true;
+    updateTrack(tracks_[slot], mx[j], my[j], mv[j], now, sp.confirm, sp.nearConfirm, sp.ghostRateCms);
   }
   markDuplicates();
 }
@@ -119,6 +168,9 @@ void Scene::markDuplicates() {
     for (int j = 0; j < 3; j++) {
       const Track& tj = tracks_[j];
       if (j == i || !tj.valid || !tj.confirmed || tj.duplicate) continue;
+      // Something this close is the holder (seen through the back of the radar)
+      // or their hands. It must never hide a real person further out.
+      if (r[j] < RADAR_HOLDER_MM) continue;
       // Is j the better copy of the same person as i?
       const bool jBetter = tj.hits > ti.hits || (tj.hits == ti.hits && (r[j] < r[i] || (r[j] == r[i] && j < i)));
       if (!jBetter) continue;

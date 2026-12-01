@@ -49,6 +49,8 @@ class Scene {
     int16_t histV[HIST]; // radar's own (Doppler) speed, cm/s
   };
   static void resetTrack(Track& t);
+  void updateTrack(Track& tr, float x, float y, int16_t speed, uint32_t now, int confirm, int nearConfirm,
+                   int ghostRateCms);
   static bool kinematicsOk(Track& t, uint32_t now, int ghostRateCms);
   void markDuplicates();
   struct BlipT { int16_t x, y; uint32_t born; };

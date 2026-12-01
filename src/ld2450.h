@@ -21,5 +21,11 @@ class LD2450 {
   RadarTarget targets_[3] = {};
   uint32_t frames_ = 0;
   void sendCommand(uint16_t cmd, const uint8_t* value, uint8_t valueLen);
+  // Sends a command and waits for its ACK. On success copies the bytes after
+  // the status word into out (up to outMax) and returns true.
+  bool command(uint16_t cmd, const uint8_t* value = nullptr, uint8_t valueLen = 0,
+               uint8_t* out = nullptr, uint8_t outMax = 0, uint8_t* outLen = nullptr,
+               uint32_t timeoutMs = 400);
+  void configure();
   void parse();
 };
