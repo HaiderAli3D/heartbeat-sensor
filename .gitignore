@@ -12,6 +12,7 @@
 *.ppm
 preview
 replay
+score
 
 # Python
 __pycache__/

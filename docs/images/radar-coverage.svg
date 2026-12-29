@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 640" width="1140" height="640" role="img" aria-label="Radar coverage from above" font-family="Segoe UI, Helvetica, Arial, sans-serif"><title>Radar coverage from above</title><desc>A 120 degree fan with 2, 4 and 6 metre ranges and the ignored zone.</desc>
+<rect x="0" y="0" width="1140" height="640" rx="14" fill="#15181d" />
+<path d="M440 575L65.9 359.0A432.0 432.0 0 0 1 814.1 359.0Z" fill="#5fe08f" fill-opacity="0.1" stroke="#5fe08f" stroke-width="2"/>
+<path d="M440 575L190.6 431.0A288.0 288.0 0 0 1 689.4 431.0Z" fill="#5fe08f" fill-opacity="0.12" stroke="#5fe08f" stroke-width="2"/>
+<path d="M440 575L315.3 503.0A144.0 144.0 0 0 1 564.7 503.0Z" fill="#5fe08f" fill-opacity="0.16" stroke="#5fe08f" stroke-width="2"/>
+<path d="M440 575L365.2 531.8A86.39999999999999 86.39999999999999 0 0 1 514.8 531.8Z" fill="#ffd84d" fill-opacity="0.28" stroke="#ffd84d" stroke-width="2"/>
+<path d="M440 575L408.8 557.0A36.0 36.0 0 0 1 471.2 557.0Z" fill="#ff5a52" fill-opacity="0.75" stroke="#ff5a52" stroke-width="2"/>
+<text x="440.0" y="455.0" font-size="17" fill="#eceff3" text-anchor="middle" font-weight="700">2 m</text>
+<text x="440.0" y="311.0" font-size="17" fill="#eceff3" text-anchor="middle" font-weight="700">4 m</text>
+<text x="440.0" y="167.0" font-size="17" fill="#eceff3" text-anchor="middle" font-weight="700">6 m</text>
+<text x="47.170876843378664" y="348.19999999999993" font-size="17" fill="#a3adba" text-anchor="middle" font-weight="600">60°</text>
+<text x="832.8291231566213" y="348.19999999999993" font-size="17" fill="#a3adba" text-anchor="middle" font-weight="600">60°</text>
+<circle cx="349.2163812654814" cy="371.09665385417145" r="15" fill="#ff5a52"/>
+<circle cx="349.2163812654814" cy="371.09665385417145" r="25" fill="none" stroke="#ff5a52" stroke-width="1.5"/>
+<circle cx="591.5010683303051" cy="264.3767775990079" r="15" fill="#ff5a52"/>
+<circle cx="591.5010683303051" cy="264.3767775990079" r="25" fill="none" stroke="#ff5a52" stroke-width="1.5"/>
+<rect x="427" y="571" width="26" height="40" rx="5" fill="#0d0f12" stroke="#eceff3" stroke-width="1.5" />
+<text x="466" y="601" font-size="15" fill="#eceff3" text-anchor="start" font-weight="600">Sensor</text>
+<text x="40" y="48" font-size="24" fill="#eceff3" text-anchor="start" font-weight="700">What the radar covers, from above</text>
+<text x="40" y="74" font-size="15" fill="#a3adba" text-anchor="start" font-weight="400">To scale. Defaults: 6 m range, MED sensitivity.</text>
+<rect x="850" y="310" width="260" height="300" rx="12" fill="#1f242b" stroke="#3a424d" stroke-width="1.5" />
+<rect x="868" y="333" width="18" height="18" rx="4" fill="#5fe08f" />
+<text x="896" y="348" font-size="16" fill="#eceff3" text-anchor="start" font-weight="600">Normal zone</text>
+<text x="896" y="370" font-size="14.5" fill="#a3adba" text-anchor="start" font-weight="400">Shown after 5 radar</text>
+<text x="896" y="390" font-size="14.5" fill="#a3adba" text-anchor="start" font-weight="400">frames, about 0.45 s</text>
+<rect x="868" y="423" width="18" height="18" rx="4" fill="#ffd84d" />
+<text x="896" y="438" font-size="16" fill="#eceff3" text-anchor="start" font-weight="600">Near zone, under 1.2 m</text>
+<text x="896" y="460" font-size="14.5" fill="#a3adba" text-anchor="start" font-weight="400">Needs 10 frames,</text>
+<text x="896" y="480" font-size="14.5" fill="#a3adba" text-anchor="start" font-weight="400">about 0.9 s</text>
+<rect x="868" y="513" width="18" height="18" rx="4" fill="#ff5a52" />
+<text x="896" y="528" font-size="16" fill="#eceff3" text-anchor="start" font-weight="600">Ignored, under 0.5 m</text>
+<text x="896" y="550" font-size="14.5" fill="#a3adba" text-anchor="start" font-weight="400">Your own hands</text>
+<text x="896" y="570" font-size="14.5" fill="#a3adba" text-anchor="start" font-weight="400">and body</text>
+</svg>
