@@ -311,6 +311,54 @@ def coverage():
     s.save("radar-coverage.svg")
 
 
+# ------------------------------------------------------------------ flows
+def flow(name, title, desc, start, checks, end):
+    """A row of checks. Each check is (lines, answer to go on, answer to stop, (result lines), colour)."""
+    n = len(checks)
+    bw, gap, x0, y0, bh = 190, 62, 36, 40, 92
+    w = x0 * 2 + 130 + (gap + bw) * (n + 1)
+    s = Svg(w, 300, title, desc)
+
+    def box(x, y, bwid, h, lines, col, fill=PANEL, size=16):
+        s.rect(x, y, bwid, h, fill, col, 10, 2)
+        for i, l in enumerate(lines):
+            s.text(x + bwid / 2, y + h / 2 + 6 + (i - (len(lines) - 1) / 2) * 22, l, size, TXT, "middle", 600)
+    box(x0, y0, 130, bh, start, "#8b95a3")
+    x = x0 + 130
+    label = ""
+    for lines, go, stop, res, col in checks:
+        s.path(f"M{x} {y0+bh/2}H{x+gap-9}", ACCENT, 2.5)
+        s.head_at(x + gap, y0 + bh / 2, 0, ACCENT, 11)
+        s.text(x + gap / 2 - 2, y0 + bh / 2 - 10, label, 14.5, ACCENT, "middle", 600)
+        x += gap
+        box(x, y0, bw, bh, lines, ACCENT)
+        s.path(f"M{x+bw/2} {y0+bh}V{y0+bh+45}", col, 2.5)
+        s.head_at(x + bw / 2, y0 + bh + 54, 90, col, 11)
+        s.text(x + bw / 2 + 12, y0 + bh + 30, stop, 14.5, col, weight=600)
+        box(x, y0 + bh + 56, bw, 72, res, col, BG, 15)
+        x, label = x + bw, go
+    s.path(f"M{x} {y0+bh/2}H{x+gap-9}", ACCENT, 2.5)
+    s.head_at(x + gap, y0 + bh / 2, 0, ACCENT, 11)
+    s.text(x + gap / 2 - 2, y0 + bh / 2 - 10, label, 14.5, ACCENT, "middle", 600)
+    box(x + gap, y0, bw, bh, end, "#5fe08f")
+    s.save(name)
+
+
+def flows():
+    grey, blue = "#8b95a3", "#4cc2ff"
+    flow("button-logic.svg", "How button presses are told apart",
+         "Held for 0.7 seconds changes the range. Pressed again within 0.3 seconds changes brightness. Otherwise sensitivity.",
+         ["Press"], [(["Held for 0.7 s?"], "no", "yes", ["Range"], blue),
+                     (["Pressed again", "within 0.3 s?"], "no", "yes", ["Brightness"], blue)], ["Sensitivity"])
+    flow("filters.svg", "How a radar report becomes a contact",
+         "Reports that are too close are dropped, ghosts start again, new tracks wait, duplicates are hidden, the rest are shown.",
+         ["Radar", "report"],
+         [(["Closer than the", "minimum range?"], "no", "yes", ["Dropped: your", "hands or body"], grey),
+          (["Range changes but", "almost no Doppler?"], "no", "yes", ["Ghost: hidden,", "starts again"], grey),
+          (["Seen in enough", "frames in a row?"], "yes", "no", ["Wait"], grey),
+          (["Duplicate of a", "better track?"], "no", "yes", ["Hidden"], grey)], ["Shown on the", "next scan wave"])
+
+
 if __name__ == "__main__":
-    wiring(), system(), screen_guide(), coverage()
-    print("wrote 4 diagrams")
+    wiring(), system(), screen_guide(), coverage(), flows()
+    print("wrote 6 diagrams")

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1462 300" width="1462" height="300" role="img" aria-label="How a radar report becomes a contact" font-family="Segoe UI, Helvetica, Arial, sans-serif"><title>How a radar report becomes a contact</title><desc>Reports that are too close are dropped, ghosts start again, new tracks wait, duplicates are hidden, the rest are shown.</desc>
+<rect x="0" y="0" width="1462" height="300" rx="14" fill="#15181d" />
+<rect x="36" y="40" width="130" height="92" rx="10" fill="#1f242b" stroke="#8b95a3" stroke-width="2" />
+<text x="101.0" y="81.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">Radar</text>
+<text x="101.0" y="103.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">report</text>
+<path d="M166 86.0H219" fill="none" stroke="#ff7a2f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="228.0,86.0 218.1,81.2 218.1,90.8" fill="#ff7a2f"/>
+<text x="195.0" y="76.0" font-size="14.5" fill="#ff7a2f" text-anchor="middle" font-weight="600"></text>
+<rect x="228" y="40" width="190" height="92" rx="10" fill="#1f242b" stroke="#ff7a2f" stroke-width="2" />
+<text x="323.0" y="81.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">Closer than the</text>
+<text x="323.0" y="103.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">minimum range?</text>
+<path d="M323.0 132V177" fill="none" stroke="#8b95a3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="323.0,186.0 327.8,176.1 318.2,176.1" fill="#8b95a3"/>
+<text x="335.0" y="162" font-size="14.5" fill="#8b95a3" text-anchor="start" font-weight="600">yes</text>
+<rect x="228" y="188" width="190" height="72" rx="10" fill="#15181d" stroke="#8b95a3" stroke-width="2" />
+<text x="323.0" y="219.0" font-size="15" fill="#eceff3" text-anchor="middle" font-weight="600">Dropped: your</text>
+<text x="323.0" y="241.0" font-size="15" fill="#eceff3" text-anchor="middle" font-weight="600">hands or body</text>
+<path d="M418 86.0H471" fill="none" stroke="#ff7a2f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="480.0,86.0 470.1,81.2 470.1,90.8" fill="#ff7a2f"/>
+<text x="447.0" y="76.0" font-size="14.5" fill="#ff7a2f" text-anchor="middle" font-weight="600">no</text>
+<rect x="480" y="40" width="190" height="92" rx="10" fill="#1f242b" stroke="#ff7a2f" stroke-width="2" />
+<text x="575.0" y="81.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">Range changes but</text>
+<text x="575.0" y="103.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">almost no Doppler?</text>
+<path d="M575.0 132V177" fill="none" stroke="#8b95a3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="575.0,186.0 579.8,176.1 570.2,176.1" fill="#8b95a3"/>
+<text x="587.0" y="162" font-size="14.5" fill="#8b95a3" text-anchor="start" font-weight="600">yes</text>
+<rect x="480" y="188" width="190" height="72" rx="10" fill="#15181d" stroke="#8b95a3" stroke-width="2" />
+<text x="575.0" y="219.0" font-size="15" fill="#eceff3" text-anchor="middle" font-weight="600">Ghost: hidden,</text>
+<text x="575.0" y="241.0" font-size="15" fill="#eceff3" text-anchor="middle" font-weight="600">starts again</text>
+<path d="M670 86.0H723" fill="none" stroke="#ff7a2f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="732.0,86.0 722.1,81.2 722.1,90.8" fill="#ff7a2f"/>
+<text x="699.0" y="76.0" font-size="14.5" fill="#ff7a2f" text-anchor="middle" font-weight="600">no</text>
+<rect x="732" y="40" width="190" height="92" rx="10" fill="#1f242b" stroke="#ff7a2f" stroke-width="2" />
+<text x="827.0" y="81.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">Seen in enough</text>
+<text x="827.0" y="103.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">frames in a row?</text>
+<path d="M827.0 132V177" fill="none" stroke="#8b95a3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="827.0,186.0 831.8,176.1 822.2,176.1" fill="#8b95a3"/>
+<text x="839.0" y="162" font-size="14.5" fill="#8b95a3" text-anchor="start" font-weight="600">no</text>
+<rect x="732" y="188" width="190" height="72" rx="10" fill="#15181d" stroke="#8b95a3" stroke-width="2" />
+<text x="827.0" y="230.0" font-size="15" fill="#eceff3" text-anchor="middle" font-weight="600">Wait</text>
+<path d="M922 86.0H975" fill="none" stroke="#ff7a2f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="984.0,86.0 974.1,81.2 974.1,90.8" fill="#ff7a2f"/>
+<text x="951.0" y="76.0" font-size="14.5" fill="#ff7a2f" text-anchor="middle" font-weight="600">yes</text>
+<rect x="984" y="40" width="190" height="92" rx="10" fill="#1f242b" stroke="#ff7a2f" stroke-width="2" />
+<text x="1079.0" y="81.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">Duplicate of a</text>
+<text x="1079.0" y="103.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">better track?</text>
+<path d="M1079.0 132V177" fill="none" stroke="#8b95a3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="1079.0,186.0 1083.8,176.1 1074.2,176.1" fill="#8b95a3"/>
+<text x="1091.0" y="162" font-size="14.5" fill="#8b95a3" text-anchor="start" font-weight="600">yes</text>
+<rect x="984" y="188" width="190" height="72" rx="10" fill="#15181d" stroke="#8b95a3" stroke-width="2" />
+<text x="1079.0" y="230.0" font-size="15" fill="#eceff3" text-anchor="middle" font-weight="600">Hidden</text>
+<path d="M1174 86.0H1227" fill="none" stroke="#ff7a2f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+<polygon points="1236.0,86.0 1226.1,81.2 1226.1,90.8" fill="#ff7a2f"/>
+<text x="1203.0" y="76.0" font-size="14.5" fill="#ff7a2f" text-anchor="middle" font-weight="600">no</text>
+<rect x="1236" y="40" width="190" height="92" rx="10" fill="#1f242b" stroke="#5fe08f" stroke-width="2" />
+<text x="1331.0" y="81.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">Shown on the</text>
+<text x="1331.0" y="103.0" font-size="16" fill="#eceff3" text-anchor="middle" font-weight="600">next scan wave</text>
+</svg>

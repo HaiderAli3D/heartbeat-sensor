@@ -3,11 +3,6 @@
 From a pile of parts to a working Heartbeat Sensor. Sections 1 to 7 take you through the build in order, with a
 check at the end of each stage. Sections 8 to 10 are reference: how it works, troubleshooting and tuning.
 
-```mermaid
-flowchart LR
-    A[Get the parts] --> B[Print the case] --> C[Flash the<br>bare board] --> D[Wire it up] --> E[Bench test] --> F[Assemble] --> G[Use it]
-```
-
 **Build**
 
 1. [What you'll need](#1-what-youll-need)
@@ -335,14 +330,7 @@ steady, because moving the device makes everything appear to move.
 Defaults are in bold. Each change clicks, shows a message for about 1.5 s, and is saved for next time. A short
 press takes effect 0.3 s after you let go, because the firmware waits to see whether it's a double press:
 
-```mermaid
-flowchart LR
-    P([Press]) --> H{Held for<br>0.7 s?}
-    H -- yes --> R[Range]
-    H -- no --> D{Pressed again<br>within 0.3 s?}
-    D -- yes --> B[Brightness]
-    D -- no --> S[Sensitivity]
-```
+![Button logic: a 0.7 s hold changes the range, a second press within 0.3 s changes brightness, anything else changes sensitivity](images/button-logic.svg)
 
 The volume has no button. To change it, set `DEFAULT_VOLUME` in `config.h` (0 mute, 1 low, 2 high) and flash again.
 Once you've used the button, the saved volume takes priority, so clear the saved settings first with
@@ -385,14 +373,7 @@ or audio failure is logged and boot continues; running out of memory for the ren
 polls the button, advances the pulse animation (which may ask for a ping or contact sound) and draws
 one complete frame. The frame rate is however fast a frame can be drawn, about 30 fps.
 
-```mermaid
-flowchart LR
-    R[Radar frame<br>about 11 a second] --> T[Tracking] --> F[Filters] --> P[Pulse cycle] --> D[Renderer] --> L[LCD]
-    P --> A[Audio task] --> S[Speaker]
-    B[Button] -- sensitivity --> F
-    B -- range --> P
-    B -- brightness --> L
-```
+![Block diagram: radar, tracking, filters, pulse cycle, drawing and sound](images/system.svg)
 
 ### Radar frames
 
@@ -454,18 +435,7 @@ two dots. Four filters deal with this:
    6 degrees) and up to 1500 mm further away (a reflection behind them). A track closer than 600 mm
    (`RADAR_HOLDER_MM`), which is most likely the holder, is never allowed to hide someone further out.
 
-```mermaid
-flowchart LR
-    A[Radar<br>report] --> B{Too<br>close?}
-    B -- no --> D{Slides with<br>no Doppler?}
-    D -- no --> E{Seen for<br>long enough?}
-    E -- yes --> G{Duplicate?}
-    G -- no --> H[Shown on the<br>next scan wave]
-    B -- yes --> X1[Dropped]
-    D -- yes --> X2[Ghost:<br>start again]
-    E -- no --> X3[Wait]
-    G -- yes --> X4[Hidden]
-```
+![Filter order: minimum range, ghost check, confirmation, duplicate check, then shown on the next scan wave](images/filters.svg)
 
 Finally, a track is drawn only if it is confirmed, not a duplicate, within the selected range and
 inside the +/-60 degree fan.
