@@ -455,17 +455,16 @@ two dots. Four filters deal with this:
    (`RADAR_HOLDER_MM`), which is most likely the holder, is never allowed to hide someone further out.
 
 ```mermaid
-flowchart TD
-    A[Radar report] --> B{Closer than the<br>minimum range?}
-    B -- yes --> X1[Dropped: your own<br>hands or body]
-    B -- no --> C[Match to the nearest track]
-    C --> D{Range moving, but<br>almost no Doppler?}
-    D -- yes --> X2[Ghost: hidden,<br>starts again from zero]
-    D -- no --> E{Seen in enough<br>frames in a row?}
-    E -- not yet --> X3[Wait]
-    E -- yes --> G{Duplicate of a<br>stronger track?}
+flowchart LR
+    A[Radar<br>report] --> B{Too<br>close?}
+    B -- no --> D{Slides with<br>no Doppler?}
+    D -- no --> E{Seen for<br>long enough?}
+    E -- yes --> G{Duplicate?}
+    G -- no --> H[Shown on the<br>next scan wave]
+    B -- yes --> X1[Dropped]
+    D -- yes --> X2[Ghost:<br>start again]
+    E -- no --> X3[Wait]
     G -- yes --> X4[Hidden]
-    G -- no --> H[Shown when the next<br>scan wave reaches it]
 ```
 
 Finally, a track is drawn only if it is confirmed, not a duplicate, within the selected range and
@@ -541,26 +540,18 @@ with a modulo (`% 3`, or `% 4` for sensitivity), so a corrupt value can't break 
 
 ## 9. Troubleshooting
 
-Start here, with the serial monitor open:
+Open the serial monitor, press **RST**, and go to the first row that matches:
 
-```mermaid
-flowchart TD
-    A{Anything in the<br>serial monitor?} -- no --> A1[Check the port and cable:<br>Upload fails or the monitor shows nothing]
-    A -- yes --> B{Press RST. Does it<br>print hbs ready?}
-    B -- no --> B1[Look the message up<br>in Error lines]
-    B -- yes --> C{Picture on<br>the screen?}
-    C -- no --> C1[Blank screen]
-    C -- yes --> D{NO RADAR<br>warning?}
-    D -- yes --> D1[NO RADAR on screen]
-    D -- no --> E{People<br>shown?}
-    E -- no --> E1[People aren't picked up]
-    E -- "too many" --> E2[A persistent ghost contact]
-```
-
-Jump to: [upload or monitor](#upload-fails-or-the-monitor-shows-nothing) ·
-[error lines](#error-lines) · [blank screen](#blank-screen) · [no radar](#no-radar-on-screen) ·
-[people not picked up](#people-arent-picked-up-or-show-up-late) · [ghosts](#a-persistent-ghost-contact) ·
-[no sound](#no-sound)
+| What you see | Go to |
+|---|---|
+| Nothing in the monitor, or the upload fails | [Upload fails or the monitor shows nothing](#upload-fails-or-the-monitor-shows-nothing) |
+| No `[hbs] ready` line, or an error message | [Error lines](#error-lines) |
+| The backlight is off or the screen is blank | [Blank screen](#blank-screen) |
+| Wrong colours, or a mirrored or upside-down picture | [Wrong colours or orientation](#wrong-colours-mirrored-or-upside-down-picture) |
+| A NO RADAR warning | [NO RADAR on screen](#no-radar-on-screen) |
+| People are missing or appear late | [People aren't picked up](#people-arent-picked-up-or-show-up-late) |
+| Contacts where there's nobody | [A persistent ghost contact](#a-persistent-ghost-contact) |
+| No ping or beeps | [No sound](#no-sound) |
 
 ### Blank screen
 
