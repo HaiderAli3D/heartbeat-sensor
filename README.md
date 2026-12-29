@@ -1,158 +1,132 @@
+<div align="center">
+
+<img src="docs/images/hero.jpg" alt="Render of the Heartbeat Sensor: a black wedge-shaped box with a grey lid and a green sonar screen showing two red contacts" width="820">
+
 # Heartbeat Sensor
 
-A handheld 24 GHz radar "motion tracker" that shows people in front of you as fading blips on a sonar-style screen.
+**A handheld radar that shows the people in front of you as blips on a sonar screen.**
 
-![Heartbeat Sensor case, front view](case/out/front.png)
+[![MIT license](https://img.shields.io/badge/license-MIT-ff7a2f)](LICENSE)
+[![ESP32-C5](https://img.shields.io/badge/board-ESP32--C5-2b3038)](docs/BUILD_GUIDE.md#1-what-youll-need)
+[![PlatformIO](https://img.shields.io/badge/build-PlatformIO-2b3038)](docs/BUILD_GUIDE.md#3-flash-the-bare-board)
+[![3D-printed case](https://img.shields.io/badge/case-3D%20printed-2b3038)](case/README.md)
 
-Every second a scan wave sweeps out from you (the "heartbeat"). When it reaches a person, a red blip
-flashes at their position and fades until the next pulse, and a short double blip plays whose pitch
-rises as they get closer. Each pulse itself starts with a sonar ping. The sensor is a mmWave radar, so it works in the dark, through the plastic of its own
-case, and on people who are standing still.
+[**Build guide**](docs/BUILD_GUIDE.md) · [**Wiring**](#wiring) · [**Case and assembly**](case/README.md) · [**How it works**](docs/BUILD_GUIDE.md#8-how-it-works) · [**Troubleshooting**](docs/BUILD_GUIDE.md#9-troubleshooting)
 
-## How it works
+</div>
 
-An HLK-LD2450 radar reports up to three targets about 11 times a second. The ESP32-C5 filters those
-reports (to remove the holder, reflections and duplicate dots), turns confirmed contacts into blips
-timed to the scan wave, draws the screen strip by strip over SPI with DMA, and synthesises the sounds
-on the fly for an I2S amplifier. One button changes sensitivity, brightness and range.
+Once a second, a scan wave sweeps out from you with a sonar ping. When it reaches a person, a red blip
+flashes where they are and fades away, with a beep that gets higher the closer they are. It uses a 24 GHz
+radar, so it works in the dark and through its own plastic case, and it can pick up people standing still.
 
-```
-                    UART 256000 baud
-  HLK-LD2450  ----------------------->  ESP32-C5  ---- SPI 40 MHz + DMA ---->  ST7789 LCD (320x240)
-  24 GHz radar  <---- config cmds ----   (Waveshare
-                                          C5 kit)  ---- I2S 16 kHz --------->  MAX98357A amp -> speaker
-                                            ^
-                                            |  GPIO2 (to GND)
-                                          button
-```
+<table>
+<tr>
+<td width="50%"><img src="docs/images/screen-demo.gif" alt="Animation of the screen: a scan wave sweeps out and red contacts light up and fade"></td>
+<td width="50%"><img src="docs/images/screen-contact.png" alt="Still of the screen with two contacts at about 3.5 m and 2 m"></td>
+</tr>
+<tr>
+<td align="center"><sub>The real drawing code, run on a PC with simulated people</sub></td>
+<td align="center"><sub>Two contacts, with the scan wave passing the far one</sub></td>
+</tr>
+</table>
 
-The full explanation (filters, pulse cycle, renderer, audio) is in
-[docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md#8-how-it-works).
+## The real thing
 
-## Gallery
-
-| Closed | Exploded | Side |
-|---|---|---|
-| ![Closed case](case/out/closed.png) | ![Exploded view](case/out/exploded.png) | ![Side view](case/out/side.png) |
+<table>
+<tr>
+<td width="50%"><img src="docs/images/photo-front.jpg" alt="Photo of the device on a desk, screen on, powered over USB-C"></td>
+<td width="50%"><img src="docs/images/photo-inside.jpg" alt="Photo of the open case: screen on the lid, radar upright in its grooves, ESP32-C5 board and wiring"></td>
+</tr>
+<tr>
+<td align="center"><sub>Built and running</sub></td>
+<td align="center"><sub>Inside: screen on the lid, radar upright at the front, ESP32-C5 on the floor</sub></td>
+</tr>
+</table>
 
 ## Features
 
-- Sonar-style display: a scan wave every 1 s, red blips that hold for 120 ms and are gone after about 0.9 s.
-- Tracks up to 3 people over +/-60 degrees, out to 6 m (selectable 6 / 4 / 2 m range).
-- False-contact filters: minimum range, multi-frame confirmation, a range-vs-Doppler ghost check and
-  duplicate merging. Four sensitivity presets.
-- Distance-pitched contact sound, sonar ping, button click and boot chime, all synthesised (no audio files).
-- Status bar with range, contact count and sound level; a "NO RADAR" warning if the radar stops talking.
-- Settings saved to flash and restored at power-on.
-- Low RAM use: no full framebuffer; two 10 KB strip buffers with DMA double buffering.
-- Parametric 3D-printed case (build123d) that checks its own fits; heat-set inserts and screws only.
-- PC-side tools: radar log replay, a detection score, and a screen preview, all built with plain g++.
-- A standalone LCD wiring diagnostic firmware.
+- **Tracks up to 3 people** over ±60°, out to 6 m. The range can be set to 6, 4 or 2 m.
+- **Filters out false contacts**, with four sensitivity levels.
+- **Live sound** with no audio files: sonar ping, contact beep, click and boot chime.
+- **One button** for sensitivity, brightness and range. Settings survive power-off.
+- **3D-printed case** that prints without supports and goes together with screws and heat-set inserts.
+- **PC tools** to replay radar logs, score the filters and preview the screen without the hardware.
 
-## Parts
+> [!NOTE]
+> Despite the name, it doesn't measure a heartbeat: the "heartbeat" is the once-a-second pulse on the
+> screen. It's a hobby project, not a medical, safety or security device. It can miss people, and it can
+> show [ghost contacts](docs/BUILD_GUIDE.md#a-persistent-ghost-contact).
+
+## How it works
+
+![Block diagram: the radar talks to the ESP32-C5 over UART, which tracks, filters, pulses and draws, then drives the LCD over SPI and the amplifier over I2S](docs/images/system.svg)
+
+The radar reports positions about 11 times a second. The ESP32-C5 matches those reports to people, drops
+reflections and duplicates, and reveals each person when the scan wave reaches them. The
+[build guide](docs/BUILD_GUIDE.md#8-how-it-works) covers the filters, renderer and audio in detail.
+
+## Build one
+
+**You'll need** the parts below, a 3D printer, a soldering iron, and a PC with
+[PlatformIO](https://platformio.org/install). Order from the [full parts list](docs/BUILD_GUIDE.md#1-what-youll-need).
 
 | Part | Notes |
 |---|---|
-| Waveshare ESP32-C5-WIFI6-KIT | 16 MB flash + PSRAM. Same pinout as the ESP32-C5-DevKitC-1. |
-| HLK-LD2450 | 24 GHz mmWave radar, tracks up to 3 targets over +/-60 degrees, about 6 m |
-| 2.0" ST7789V IPS LCD | 240 x 320 SPI, used in landscape |
-| MAX98357A + small speaker | I2S class-D amp |
-| 6 x 6 mm tactile switch, 7 mm tall | The one control button |
-| 3D-printed case + inserts and screws | See [case/README.md](case/README.md) |
+| Waveshare ESP32-C5-WIFI6-KIT | With pin headers. 16 MB flash, 4 or 8 MB PSRAM. |
+| HLK-LD2450 | 24 GHz radar module |
+| 2.0" ST7789V LCD | 240 x 320, SPI, 50.3 x 37 mm board |
+| MAX98357A and a small speaker | 4 or 8 ohm speaker |
+| 6 x 6 mm tactile switch | 7 mm tall |
+| Wires and power | Female-to-female jumpers, a Y-lead for 5 V, a USB-C **data** cable |
+| Printed case and hardware | [M3 and M2 inserts, screws, washers](docs/BUILD_GUIDE.md#1-what-youll-need) |
 
-It runs on 5 V into the board's USB-C. The board's 5V pin feeds the radar and the amp.
-The full bill of materials is in the [build guide](docs/BUILD_GUIDE.md#1-overview-and-what-youll-need).
+<img src="docs/images/exploded.jpg" alt="Exploded view with twelve numbered parts, from the lid screws at the top to the box at the bottom" width="700">
+
+**The steps.** Each one links to full instructions with a check at the end.
+
+1. **[Print the case](docs/BUILD_GUIDE.md#2-print-the-case)**: [box.stl](case/print/box.stl) and
+   [lid.stl](case/print/lid.stl), in PLA or PETG. No metal- or carbon-filled filament, because it blocks the radar.
+2. **[Flash the bare board](docs/BUILD_GUIDE.md#3-flash-the-bare-board)** through its **UART** USB-C port:
+   ```sh
+   git clone https://github.com/HaiderAli3D/heartbeat-sensor.git
+   cd heartbeat-sensor
+   pio run -e esp32-c5-waveshare -t upload --upload-port COM5   # use your own port
+   ```
+3. **[Wire it up](docs/BUILD_GUIDE.md#4-wire-it-up)** using the diagram below.
+4. **[Test it on the bench](docs/BUILD_GUIDE.md#5-test-it-on-the-bench)** before it goes in the case.
+5. **[Assemble it](case/README.md#assembly)**: seven steps, each with a picture.
+
+> [!IMPORTANT]
+> Always include `-e esp32-c5-waveshare` when you upload. Without it, a screen test program is flashed over the
+> firmware.
 
 ### Wiring
 
-| Signal | GPIO | Header pin |
-|---|---|---|
-| LCD CLK / SCL | 24 | J3-4 |
-| LCD DIN / SDA | 8 | J1-9 |
-| LCD CS | 9 | J1-10 |
-| LCD DC | 10 | J1-11 |
-| LCD RST | board RST | J1-2 |
-| LCD BL (PWM) | 1 | J1-6 |
-| Radar TX -> ESP RX | 0 | J1-5 |
-| Radar RX <- ESP TX | 3 | J1-4 |
-| Amp BCLK | 4 | J3-8 |
-| Amp LRC | 5 | J3-9 |
-| Amp DIN | 23 | J3-5 |
-| Button (to GND) | 2 | J1-3 |
+[![Wiring diagram: every connection between the ESP32-C5 board, LCD, radar, amplifier, speaker and button](docs/images/wiring.svg)](docs/images/wiring.svg)
 
-> **Note:** don't use GPIO6 for the LCD clock. On the Waveshare kit it's wired to the battery-sense
-> divider and its 100 nF capacitor, which kills fast signals.
-
-All pins are set in [include/config.h](include/config.h).
-
-## Quick start
-
-1. **Wire it** using the table above (power, ground and 5 V to the radar and amp as well).
-2. **Print the case**: [case/print/box.stl](case/print/box.stl) and [case/print/lid.stl](case/print/lid.stl)
-   in PLA or PETG, no supports. Don't use metal- or carbon-filled filament: it blocks the radar.
-3. **Flash** with [PlatformIO](https://platformio.org/). Set `upload_port` / `monitor_port` in
-   `platformio.ini` to your board's port first (COM9 is just the author's).
-   ```sh
-   pio run -e esp32-c5-waveshare -t upload    # build + flash the firmware
-   pio device monitor                          # serial log at 115200
-   ```
-   Always name the env. A bare `pio run -t upload` also flashes the LCD diagnostic, last, over the firmware.
-4. **Power on** from the board's **UART** USB-C port. You should see a splash screen with a progress
-   bar, hear a three-note chime as it finishes, then see the radar fan. The serial log prints `[hbs] ready, free heap ...`.
-
-Step-by-step details, expected serial output and troubleshooting are in the
-[build guide](docs/BUILD_GUIDE.md).
+The same connections are in a [table in the build guide](docs/BUILD_GUIDE.md#4-wire-it-up).
 
 ## Controls
 
-One button:
+| Press | Changes | Options |
+|---|---|---|
+| **Short** | Sensitivity | LOW → **MED** → HIGH → EXTRA HIGH |
+| **Double** | Brightness | **100%** → 60% → 30% |
+| **Hold** (0.7 s) | Range | **6 m** → 4 m → 2 m |
 
-| Press | Action |
+Defaults are in bold. Start on MED. Use LOW if you see ghosts, or HIGH to show people closer to you.
+[More on the screen and settings](docs/BUILD_GUIDE.md#7-use-it).
+
+## What's in the repo
+
+| Path | What it is |
 |---|---|
-| Short press | Sensitivity: **LOW -> MED -> HIGH -> EXTRA HIGH** |
-| Double press | Brightness: 100% -> 60% -> 30% |
-| Hold 0.7 s | Range: 6 m -> 4 m -> 2 m |
-
-A short press takes effect about 0.3 s after you let go (the firmware waits to see if it is a double
-press). Each change clicks, shows a message on screen and is remembered after power off.
-
-### Sensitivity modes
-
-| Mode | Ignores closer than | Confirmation time (beyond 1.2 m) | Measured average delay | Use it when |
-|---|---|---|---|---|
-| LOW | 0.7 m | ~0.7 s | 0.8 s | Ghost contacts are a problem |
-| MED (default) | 0.5 m | ~0.45 s | 0.6 s | Everyday use (tuned) |
-| HIGH | 0.35 m | ~0.3 s | 0.7 s | You want closer contacts shown |
-| EXTRA HIGH | 0.25 m | ~0.2 s | 0.8 s | You want to see everything; expect ghosts |
-
-Inside 1.2 m a contact needs about twice as many frames to confirm. After that, its blip appears when
-the next scan wave reaches it, which can add up to about 1 s. The measured delays come from the
-detection score tool on `desk_24min_log.txt` (see the build guide).
-
-## Repository layout
-
-```
-include/config.h     all settings: pins, display, radar filters, sensitivity modes, defaults
-src/main.cpp         setup, loop, button, saved settings
-src/scene.*          tracking, false-contact filters, pulse cycle, toasts
-src/renderer.*       strip-by-strip screen drawing
-src/display.*        ST7789 SPI + DMA driver
-src/ld2450.*         radar UART parser and boot configuration
-src/audio.*          synthesised sound effects over I2S
-src/font*.h          bitmap fonts (generated by tools/gen_font.py)
-src/diag/            standalone LCD diagnostic (env lcd-diag)
-tools/               PC-side radar replay, detection score, screen preview, font generator
-case/                parametric enclosure (build123d), printable STLs and renders
-docs/                build guide
-platformio.ini       build environments (pinned platform version)
-```
-
-## Documentation
-
-- [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md): parts, printing, wiring, flashing, assembly, how it works,
-  troubleshooting and tuning.
-- [case/README.md](case/README.md): case hardware and assembly steps.
+| [include/config.h](include/config.h) | Every setting: pins, filters, sensitivity levels, defaults |
+| [src/](src) | Firmware: radar parser, tracking, renderer, display driver, audio |
+| [case/](case) | Printable STLs, the parametric model (build123d) and the render script |
+| [tools/](tools) | Radar replay and scoring, screen preview, image and diagram generators |
+| [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md) | Build, use, internals, troubleshooting and tuning |
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE). Build it, change it, share it.

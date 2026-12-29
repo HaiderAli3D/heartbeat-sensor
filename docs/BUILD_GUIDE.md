@@ -1,17 +1,25 @@
 # Heartbeat Sensor build guide
 
-This guide takes you from a pile of parts to a working Heartbeat Sensor, then explains how the
-firmware works and how to tune it. For the short version, see the [README](../README.md).
+From a pile of parts to a working Heartbeat Sensor. Sections 1 to 7 take you through the build in order, with a
+check at the end of each stage. Sections 8 to 10 are reference: how it works, troubleshooting and tuning.
 
-## Contents
+```mermaid
+flowchart LR
+    A[Get the parts] --> B[Print the case] --> C[Flash the<br>bare board] --> D[Wire it up] --> E[Bench test] --> F[Assemble] --> G[Use it]
+```
 
-1. [Overview and what you'll need](#1-overview-and-what-youll-need)
+**Build**
+
+1. [What you'll need](#1-what-youll-need)
 2. [Print the case](#2-print-the-case)
-3. [Wiring](#3-wiring)
-4. [Firmware toolchain](#4-firmware-toolchain)
-5. [Flash and first boot](#5-flash-and-first-boot)
-6. [Assembly](#6-assembly)
-7. [Using it](#7-using-it)
+3. [Flash the bare board](#3-flash-the-bare-board)
+4. [Wire it up](#4-wire-it-up)
+5. [Test it on the bench](#5-test-it-on-the-bench)
+6. [Assemble it](#6-assemble-it)
+7. [Use it](#7-use-it)
+
+**Reference**
+
 8. [How it works](#8-how-it-works)
 9. [Troubleshooting](#9-troubleshooting)
 10. [Tuning and development](#10-tuning-and-development)
@@ -19,310 +27,342 @@ firmware works and how to tune it. For the short version, see the [README](../RE
 
 ---
 
-## 1. Overview and what you'll need
+## 1. What you'll need
 
-The Heartbeat Sensor is a handheld 24 GHz radar motion tracker. An HLK-LD2450 radar reports people in
-front of it, an ESP32-C5 filters those reports, and a 320 x 240 LCD shows them as blips on a
-sonar-style fan that pulses once a second. A small amplifier plays a ping each pulse and a
-distance-pitched blip for each contact. One button controls sensitivity, brightness and range.
+<img src="images/exploded.jpg" alt="Exploded view with twelve numbered parts" width="700">
 
-### Bill of materials
+### Electronics
 
-| Qty | Part | Notes |
+| Qty | Part | What to check when buying |
 |---|---|---|
-| 1 | Waveshare ESP32-C5-WIFI6-KIT | 16 MB flash + PSRAM. Same pinout as Espressif's ESP32-C5-DevKitC-1, whose PlatformIO board definition is used. PSRAM size is detected at runtime, so 8 MB modules also work. |
-| 1 | HLK-LD2450 24 GHz mmWave radar | Tracks up to 3 targets over about +/-60 degrees, out to about 6 m. Talks UART at 256000 baud. Expected firmware: V2.04.23101915. |
-| 1 | 2.0" ST7789V IPS LCD, SPI | 240 x 320 native, used in landscape. The case expects a PCB of 50.3 x 37.0 mm with standoff holes at +/-21.75, +/-15.1 mm and 6 mm standoffs. |
-| 1 | MAX98357A I2S class-D amplifier | Driven at 16 kHz, 16-bit. |
-| 1 | Small speaker | For the MAX98357A output. |
-| 1 | 6 x 6 mm tactile switch, 7 mm tall | The single control button. Fits a pocket in the lid. |
-| - | Jumper wires | Female-to-female for the board headers. |
-| 4 | M3 heat-set inserts, 4.6 mm OD x 5.7 mm | Lid to box. |
-| 4 | M3 x 8 screws | Lid to box. |
-| 2 | M2 heat-set inserts, 3.6 mm OD x 3 mm | ESP32 board. Its holes are 2.0 mm, so M3 won't fit. |
-| 2 | M2 x 5 screws | ESP32 board. |
-| 4 | Screws for the screen's standoffs | M2 x 6 if the standoffs are M2. |
-| - | M2 washers | Enough for a 0.5 mm stack under each of the 4 screen standoffs (`SHIM` in `case/case.py`). |
-| - | Foam tape (optional) | Closes the ~0.3 mm gap between the screen glass and the lid window. |
-| - | PLA or PETG filament | Not metal- or carbon-filled: those block the radar. |
-| - | USB-C cable and 5 V supply | Power and programming. |
+| 1 | Waveshare ESP32-C5-WIFI6-KIT | 16 MB flash, 4 or 8 MB PSRAM. The `-M` versions come with the headers soldered on. In the case, the header pins point away from the chip side. |
+| 1 | HLK-LD2450 24 GHz radar | Usually comes with a 4-wire cable. Tested with radar firmware V2.04.23101915. |
+| 1 | 2.0" ST7789V IPS LCD, SPI | 240 x 320. The case expects a 50.3 x 37.0 mm board with holes at ±21.75 and ±15.1 mm from its centre, and 6 mm standoffs. |
+| 1 | MAX98357A I2S amplifier | |
+| 1 | Small speaker, 4 or 8 ohm | 20 mm across is a good fit. |
+| 1 | 6 x 6 mm tactile switch | 7 mm tall, so the plunger reaches through the lid. |
+| - | Jumper wires | Female-to-female. The 5V pin feeds two modules, so you also need a splice or a Y-lead. |
+| 1 | USB-C **data** cable and 5 V supply | Some charging cables carry no data and can't flash the board. |
 
-### Power
+### Case hardware
 
-The device runs on 5 V into the board's USB-C. The board's 5V pin feeds the radar and the amplifier.
-(The header comment in `src/main.cpp` still names a 3 x AA -> MT3608 boost supply. That comment is out
-of date: the supported supply is 5 V into the board's USB-C, as `include/config.h` says.)
+| Qty | Part | For |
+|---|---|---|
+| 4 + 4 | M3 heat-set inserts (4.6 mm OD x 5.7 mm) and M3 x 8 screws | Lid |
+| 2 + 2 | M2 heat-set inserts (3.6 mm OD x 3 mm) and M2 x 5 screws | ESP32 board |
+| 4 | Screws for the screen's standoffs (M2 x 6 if they are M2) | Screen |
+| 8 | M2 washers, about 0.3 mm thick | Two under each screen standoff |
+| - | Foam tape | Amp and speaker |
+| - | Hot glue | Button |
+| - | PLA or PETG filament | Not metal- or carbon-filled |
 
 ### Tools
 
-- A 3D printer (FDM is fine).
-- A soldering iron to melt in the heat-set inserts (and to make up wires if needed).
-- Small screwdrivers for M2 and M3 screws.
-- A PC with [PlatformIO](https://platformio.org/) (Windows, macOS or Linux) and a USB-C data cable.
-- Optional: a multimeter (the LCD diagnostic has a pin-by-pin multimeter mode), and Python with
-  build123d if you want to change the case.
+- 3D printer
+- Soldering iron and solder, for the wires and the heat-set inserts
+- Heat-shrink or electrical tape
+- Hot glue gun
+- Small screwdrivers or hex keys for M2 and M3
+- PC running Windows, macOS or Linux
+- Optional: a multimeter
 
 ---
 
 ## 2. Print the case
 
-The case is two parts, generated by [case/case.py](../case/case.py). Ready-to-print STLs are checked in:
+| File | Orientation |
+|---|---|
+| [case/print/box.stl](../case/print/box.stl) | Open side up |
+| [case/print/lid.stl](../case/print/lid.stl) | Top face down (already flipped) |
 
-| File | Orientation | Notes |
-|---|---|---|
-| [case/print/box.stl](../case/print/box.stl) | Open side up | |
-| [case/print/lid.stl](../case/print/lid.stl) | Top face down (already flipped in the STL) | The two screen bars print as bridges. |
+- **PLA or PETG only.** Metal- or carbon-filled filament blocks the radar.
+- **No supports.** The two bars on the lid print as bridges.
+- **Don't scale it.** The 3.8 mm front wall is about half a wavelength at 24 GHz, which lets the radar see
+  through it. Print that wall solid if you can: use 100% infill, or enough walls to fill 3.8 mm.
 
-Settings:
+If your parts have different sizes, [change the case parameters](#case-parameters) before you print.
 
-- **Material: PLA or PETG.** Do not use metal-filled or carbon-filled filament. It blocks the radar.
-- **No supports** for either part.
-- The front wall is 3.8 mm thick on purpose: that is about half a wavelength at 24 GHz in PLA/PETG,
-  so the wall acts as a window rather than a reflector. Print it solid if you can; don't scale the model.
-
-Outside size: 60.8 x 80.2 mm. It is 30 mm tall at the rear (your end) and rises at 17 degrees to
-55 mm at the radar end.
-
-If your parts differ (for example, screen standoffs that aren't 6 mm), change the parameters at the
-top of `case.py` and regenerate. See [Tuning and development](#case-parameters).
+**✅ Check:** the ESP32 board drops into the box, and the radar slides down its two grooves.
 
 ---
 
-## 3. Wiring
+## 3. Flash the bare board
 
-All pins are defined in [include/config.h](../include/config.h).
+Flash the board before you connect anything. If something goes wrong later, you'll know the board itself works.
 
-| Signal | Module pin | ESP32-C5 GPIO | Board header pin |
-|---|---|---|---|
-| LCD clock | CLK / SCL | 24 | J3-4 (right header, 4th pin from the top) |
-| LCD data | DIN / SDA | 8 | J1-9 |
-| LCD chip select | CS | 9 | J1-10 |
-| LCD data/command | DC | 10 | J1-11 |
-| LCD reset | RST | board RST (no GPIO) | J1-2 |
-| LCD backlight (PWM) | BL | 1 | J1-6 |
-| Radar TX -> ESP RX | TX | 0 | J1-5 |
-| Radar RX <- ESP TX | RX | 3 | J1-4 |
-| Amp bit clock | BCLK | 4 | J3-8 |
-| Amp word select | LRC | 5 | J3-9 |
-| Amp data | DIN | 23 | J3-5 |
-| Button | one leg (other leg to GND) | 2 | J1-3 |
+### Install PlatformIO and get the code
 
-Power:
+Pick one. Both need [Git](https://git-scm.com/downloads).
 
-| Module | Supply |
-|---|---|
-| HLK-LD2450 | Board 5V and GND |
-| MAX98357A | Board 5V and GND |
-| ST7789 LCD | Board GND, and VCC at the voltage your module is marked for |
+- **Command line:** with [Python 3](https://www.python.org/downloads/) installed, run `pip install platformio`.
+- **VS Code:** install the [PlatformIO extension](https://platformio.org/install/ide?install=vscode), then open
+  *PlatformIO > Quick Access > Miscellaneous > PlatformIO Core CLI* and use that terminal for every `pio`
+  command here. A normal terminal may not find `pio`.
 
-The speaker goes to the MAX98357A's + and - outputs. Leave the amp's SD and GAIN pins unconnected
-(their defaults: on, 9 dB gain).
+Then get the code:
 
-Notes:
-
-- The radar UART crosses over: radar TX goes to the ESP's receive pin (GPIO0), and the ESP's transmit
-  pin (GPIO3) goes to the radar's RX. The firmware needs both directions, because it reads and sets the
-  radar's configuration at boot.
-- The button needs no resistor. The firmware enables the internal pull-up, and pressed reads LOW.
-- LCD RST goes to the board's reset line, so the LCD resets with the board and uses no GPIO
-  (`PIN_LCD_RST = -1`).
-- The LCD SPI runs at 40 MHz. If you see speckles with long wires, lower `LCD_SPI_HZ` in `config.h`
-  to 26666666 or 20000000.
-
-### Pitfalls: pins to avoid
-
-| GPIO | Why it is avoided |
-|---|---|
-| 6 | On the Waveshare kit, GPIO6 is tied (through R39, 0 ohm) to the battery-sense divider with a 100 nF capacitor. That capacitor rounds off fast edges, so it cannot carry SPI SCK. This is why the LCD clock is on GPIO24. |
-| 7, 25, 26, 28 | Boot strapping pins. |
-| 27 | Strapping pin, and drives the on-board RGB LED. |
-| 11, 12 | UART0, used for the serial log. |
-| 13, 14 | Native USB. |
-| 15 | PSRAM. |
-
----
-
-## 4. Firmware toolchain
-
-### Install PlatformIO
-
-Install [PlatformIO](https://platformio.org/install) either as the VS Code extension or as the
-command-line tool (`pip install platformio`). The commands in this guide use `pio`.
-
-### Pinned platform version
-
-`platformio.ini` pins the platform to **pioarduino 55.03.313** (Arduino core 3.3.13 / ESP-IDF 5.5.6)
-through its release zip URL:
-
-```ini
-platform = https://github.com/pioarduino/platform-espressif32/releases/download/55.03.313/platform-espressif32.zip
-board = esp32-c5-devkitc1-n16r4
-framework = arduino
+```sh
+git clone https://github.com/HaiderAli3D/heartbeat-sensor.git
+cd heartbeat-sensor
 ```
 
-Don't change this to the floating "stable" URL. That now pulls Arduino core 4.0.0 / ESP-IDF 6.1,
-which this firmware is not written for. The first build downloads the platform and toolchain, which
-takes a while.
+### Find your port
 
-### Build environments
+Plug the USB-C cable into the board's **UART** port (it's labelled), then run:
 
-| Env | What it builds |
-|---|---|
-| `esp32-c5-waveshare` | The real firmware (everything in `src/` except `src/diag/`). |
-| `lcd-diag` | The standalone LCD wiring diagnostic (only `src/diag/`). |
+```sh
+pio device list
+```
 
-### Set your serial port
+Look for the CH343 USB-serial device: something like `COM5` on Windows, `/dev/ttyACM0` or `/dev/ttyUSB0`
+on Linux, or a `/dev/cu.` name on macOS. If nothing new appears, try another cable, then the
+[CH343 driver](https://www.wch-ic.com/downloads/CH343SER_EXE.html) (Windows). On Linux, "permission denied" means
+your user needs to be in the `dialout` group (`uucp` on some systems).
 
-`platformio.ini` sets `upload_port` and `monitor_port` to `COM9`. That is just the author's port.
-Change both to your board's port (for example `COM5` on Windows or `/dev/ttyACM0` / `/dev/ttyUSB0`
-on Linux), or delete the two lines and let PlatformIO auto-detect. Use the board's **UART** USB-C
-port (CH343 USB-serial chip). Upload runs at 921600 baud and the monitor at 115200.
+### Flash it
 
-### Windows: long paths
+Sound starts on low. To change that, set `DEFAULT_VOLUME` in `include/config.h` now (0 mute, 1 low, 2 high).
 
-ESP-IDF builds create very long paths, which can break on Windows. If the build fails with path
-errors, put the PlatformIO core in a short directory:
+Put your own port in place of `COM5`:
+
+```sh
+pio run -e esp32-c5-waveshare -t upload --upload-port COM5
+pio device monitor -p COM5 -b 115200
+```
+
+The first build downloads the toolchain, so it takes a while. Press `Ctrl+C` to leave the monitor.
+
+> [!IMPORTANT]
+> Always include `-e esp32-c5-waveshare`. Without it, PlatformIO flashes both programs in this project and the
+> LCD test program goes on last, over the firmware.
+
+> [!TIP]
+> `platformio.ini` sets the port to the author's `COM9`. Passing your port on the command line overrides it, so
+> you don't need to edit the file.
+
+**✅ Check:** press the board's RST button. The monitor prints `[radar] no reply to config commands ...` (there's
+no radar yet) and then `[hbs] ready, free heap ...`.
+
+### Windows: path errors
+
+ESP-IDF builds create very long paths. If the build fails with path errors, move PlatformIO's files to a short
+folder:
 
 ```powershell
 $env:PLATFORMIO_CORE_DIR = 'C:\pio'
 pio run -e esp32-c5-waveshare
 ```
 
-If `pio` is not on your PATH after this, call it from the core directory's virtual environment
-(for example `C:\pio\penv\Scripts\pio.exe`). Set the same variable every time you build, or the
-platform will be downloaded again into the default location.
+Set the variable every time you build, or the platform is downloaded again to the default location. If `pio`
+isn't on your PATH, use the full path to it (for example `C:\pio\penv\Scripts\pio.exe`).
+
+### Don't update the platform
+
+`platformio.ini` pins pioarduino **55.03.313** (Arduino core 3.3.13, ESP-IDF 5.5.6) on purpose. The "stable" URL
+now pulls Arduino core 4 and ESP-IDF 6, which this firmware isn't written for.
 
 ---
 
-## 5. Flash and first boot
+## 4. Wire it up
 
-It is easiest to flash and test before everything is screwed into the case.
+**Unplug the USB cable first.** The pins are set in [include/config.h](../include/config.h).
 
-```sh
-pio run -e esp32-c5-waveshare -t upload    # build and flash the firmware
-pio device monitor                          # open the serial log at 115200
-```
+[![Wiring diagram: every connection between the ESP32-C5 board, LCD, radar, amplifier, speaker and button](images/wiring.svg)](images/wiring.svg)
 
-**Always pass `-e esp32-c5-waveshare` when uploading.** A bare `pio run -t upload` builds and flashes
-both environments, and `lcd-diag` goes last, so the board ends up running the diagnostic instead of
-the firmware.
+J1 is the header that starts with 3V3, and J3 is the one opposite. Pin 1 is at the end furthest from the USB-C
+ports. Those names aren't printed on the board, and Waveshare's schematic calls the headers P1 and P2.
 
-### What you should see
+**Solder these first:**
 
-1. The screen shows a splash: "HEARTBEAT SENSOR", "24 GHZ MMWAVE TRACKER", a progress bar and a
-   blinking "INITIALISING" while the background is precomputed. The three-note boot chime plays when
-   that finishes, just before the radar starts.
-2. The radar fan appears with a scan wave every second and a soft ping each pulse.
-3. Anyone in front of the sensor appears as a red blip.
+- Header pins on the amp, if yours came loose
+- Two wires on the button. On a four-leg switch, use two **diagonally opposite** legs.
+- Two wires from the speaker to the amp's + and - outputs
+- A Y-lead for 5 V: one end for J1-14, the other two for the radar and the amp
 
-### Expected serial output
+Then plug in the rest:
 
-A healthy boot prints the radar's configuration, then a ready line:
+| Module | Module pin | Board pin | Header position |
+|---|---|---|---|
+| **LCD** | VCC | 3V3 | J1-1 |
+| | GND | GND | any GND |
+| | DIN (or SDA) | GPIO8 | J1-9 |
+| | CLK (or SCK, SCL) | GPIO24 | J3-4 |
+| | CS | GPIO9 | J1-10 |
+| | RST | RST | J1-2 |
+| | DC | GPIO10 | J1-11 |
+| | BL | GPIO1 | J1-6 |
+| **Radar** | 5V | 5V | J1-14 |
+| | RX | GPIO3 | J1-4 |
+| | TX | GPIO0 | J1-5 |
+| | GND | GND | any GND |
+| **Amp** | VIN | 5V | J1-14 |
+| | GND | GND | any GND |
+| | DIN | GPIO23 | J3-5 |
+| | BCLK | GPIO4 | J3-8 |
+| | LRC | GPIO5 | J3-9 |
+| | + and - | Speaker | |
+| **Button** | leg 1 | GPIO2 | J1-3 |
+| | leg 2 | GND | any GND |
+
+GND is on J1-15, J3-1, J3-12 and J3-15.
+
+- **The radar's TX and RX cross over.** Both wires are needed, because the firmware also sends the radar settings.
+- **The LCD runs from 3.3 V** to match the ESP32's logic level. If your module's label says otherwise, follow
+  its label.
+- **Leave the amp's SD and GAIN pins empty.** That gives the default 9 dB gain.
+- **The button needs no resistor.**
+- **Module pin orders vary.** Go by the printed labels, not the position or the wire colour.
+
+### Pins to avoid
+
+| Pin | Why |
+|---|---|
+| GPIO6 | Tied to the Waveshare board's battery sensing, with a 100 nF capacitor that ruins fast signals. This is why the LCD clock is on GPIO24. |
+| VBAT (pin 16 on both headers) | The battery rail. It's right next to GND, so count carefully. |
+| GPIO7, 25, 26, 27, 28 | Read at boot. GPIO27 also drives the RGB LED. |
+| GPIO11, 12 | The serial log |
+| GPIO13, 14 | Native USB |
+| GPIO15 | PSRAM |
+
+**✅ Check:** before you plug it in, confirm that 5V goes only to the radar and the amp, and that nothing is on
+VBAT. With a multimeter, check that 5V, 3V3 and GND aren't shorted together.
+
+---
+
+## 5. Test it on the bench
+
+Plug the **UART** port in, open the monitor (`pio device monitor -p COM5 -b 115200`), then press the board's
+**RST** button to see the start-up messages.
+
+| 1. Starting | 2. Running | If you see this |
+|---|---|---|
+| ![Splash screen with a progress bar](images/screen-splash.png) | ![Sonar screen with two contacts](images/screen-contact.png) | ![Sonar screen with a NO RADAR, CHECK RADAR WIRING warning](images/screen-noradar.png) |
+| Progress bar, then a three-note chime | A scan wave and a ping every second | [The radar isn't talking](#no-radar-on-screen) |
+
+A healthy start looks like this in the monitor:
 
 ```
 [radar] firmware V2.04.23101915
 [radar] tracking mode: multi (2)
 [radar] zone filter: type 0 (off) ...
 [hbs] ready, free heap N bytes
-```
-
-then a status line every 2 seconds:
-
-```
 [hbs] 30.1 fps | radar frames N | T1 x,y T2 x,y T3 x,y mm
 ```
 
-The status line shows the drawing frame rate (about 30 fps when healthy), the number of radar frames
-received so far (it should keep climbing) and the raw x,y position in mm of each of the radar's three
-target slots (0,0 when a slot is empty). It is the quickest health check.
+The last line repeats every 2 seconds and is the best health check. Expect about 30 fps and a `radar frames`
+number that keeps climbing by about 11 a second. T1 to T3 are the raw positions the radar reports, with `0,0`
+for an empty slot.
 
-If the radar is in single-target mode, the firmware switches it to multi-target and prints
-`[radar] set multi-target: ok, mode now 2`. The zone filter should be off; the firmware reports it but
-does not change it.
+Now stand the radar on its short edge with the socket at the top and the antennas facing you. Step back
+2 m and wait a few seconds.
+
+**✅ Check:**
+
+- [ ] The picture is upright and the contacts are red
+- [ ] `radar frames` keeps climbing
+- [ ] A red blip appears where you're standing
+- [ ] You hear a ping every second
+- [ ] A short press of the button shows a `SENSITIVITY` message
+
+If any of these fail, go to [Troubleshooting](#9-troubleshooting) before you close the case.
 
 ### Error lines
 
 | Line | Meaning |
 |---|---|
-| `[radar] no reply to config commands: check the ESP TX (GPIO3) -> radar RX wire` | The radar never answered the enable-config command. Check the GPIO3 -> radar RX wire. If radar frames still arrive, only that direction is broken. |
-| `[radar] firmware version: no reply` / `[radar] zone filter: no reply` | A single configuration query got no answer. |
-| `[hbs] display init failed: check LCD wiring` | The LCD driver failed to start. Boot continues without a picture. See [Blank screen](#blank-screen). |
-| `[hbs] LCD <step> failed: <error>` | Which esp_lcd step failed and the ESP-IDF error name. |
-| `[hbs] I2S audio init failed` | The amplifier's I2S driver failed to start. Boot continues silently. |
-| `[hbs] out of memory for frame maps` | The renderer could not allocate its ~154 KB of background maps. The firmware halts here. |
-
-On screen, a blinking amber **NO RADAR / CHECK RADAR WIRING** box means no valid radar frame has
-arrived for 1.5 s.
+| `[radar] no reply to config commands: check the ESP TX (GPIO3) -> radar RX wire` | The radar never answered. If `radar frames` still climbs, only the GPIO3 wire is wrong. |
+| `[radar] firmware version: no reply` or `[radar] zone filter: no reply` | One question to the radar went unanswered. |
+| `[radar] set multi-target: ok, mode now 2` | Not an error: the radar was in another mode and the firmware switched it. `FAILED` means it couldn't. |
+| `[hbs] display init failed: check LCD wiring` | The LCD driver didn't start. See [Blank screen](#blank-screen). |
+| `[hbs] LCD <step> failed: <error>` | The LCD driver step that failed, and why. |
+| `[hbs] I2S audio init failed` | The audio driver didn't start. Everything else still works. |
+| `[hbs] out of memory for frame maps` | Not enough memory for the renderer (about 154 KB). The firmware stops here. |
 
 ---
 
-## 6. Assembly
+## 6. Assemble it
 
-The detailed steps, with the hardware list, are in [case/README.md](../case/README.md). In summary:
+<table>
+<tr>
+<td><img src="images/step-1.jpg" alt="Step 1: heat-set inserts"></td>
+<td><img src="images/step-2.jpg" alt="Step 2: ESP32 board"></td>
+<td><img src="images/step-3.jpg" alt="Step 3: radar"></td>
+<td><img src="images/step-4.jpg" alt="Step 4: amp and speaker"></td>
+</tr>
+<tr>
+<td align="center">1. Inserts</td><td align="center">2. ESP32</td><td align="center">3. Radar</td><td align="center">4. Amp, speaker</td>
+</tr>
+<tr>
+<td><img src="images/step-5.jpg" alt="Step 5: screen"></td>
+<td><img src="images/step-6.jpg" alt="Step 6: button"></td>
+<td><img src="images/step-7.jpg" alt="Step 7: lid"></td>
+<td></td>
+</tr>
+<tr>
+<td align="center">5. Screen</td><td align="center">6. Button</td><td align="center">7. Lid</td><td></td>
+</tr>
+</table>
 
-1. **Inserts.** Melt the 4 M3 inserts into the corner posts and the 2 M2 inserts into the ESP32 posts.
-2. **ESP32.** Lay it chips down with the USB-C ports at the rear opening (the USB end rests on two small
-   pins), fit 2 x M2 x 5 screws at the far end and plug in the jumpers.
-3. **Radar.** Slide it down the two front grooves, antennas facing the front wall and socket end up,
-   then plug in its cable. It needs no screws.
-4. **Screen.** Turn the lid upside down, slide the screen in from the side, face down, between the lid
-   and the two bars, put 0.5 mm of M2 washers between each standoff and its bar, and screw through the
-   bars into the standoffs. The glass ends up about 0.3 mm under the window (about 0.8 mm if you leave
-   the washers out); foam tape round the window closes the gap.
-5. **Button.** Push the switch into the pocket under the lid's 4 mm hole and wire it to GPIO2 and GND.
-6. **Lid.** Plug in the screen cable, set the lid on and fit 4 x M3 x 8 screws.
+**Follow the [seven assembly steps](../case/README.md#assembly)** in the case guide.
 
-> **Radar orientation:** the radar is mounted with its **long side vertical**. This is the orientation
-> Hi-Link's LD2450 datasheet specifies (Fig. 6). Don't rotate it to lie flat. If targets appear mirrored
-> left/right, change `RADAR_FLIP_X` in `config.h` instead.
+Three things are easy to get wrong:
+
+- **The radar stands upright**, socket at the top and antennas facing the front wall. Hi-Link's datasheet
+  specifies this (Fig. 6). If contacts appear mirrored left to right, set `RADAR_FLIP_X` in `config.h`
+  instead of turning the radar.
+- **The ESP32 board goes in chips down**, so its two headers swap sides compared with the wiring diagram.
+- **The screen fits both ways round.** Its row of pins goes beside the bar nearest the button.
+
+**✅ Check:** run the bench test again with the lid on.
 
 ---
 
-## 7. Using it
+## 7. Use it
+
+Point the tall end, with the framed window, at the area you want to scan. Hold it by the sides and keep it
+steady, because moving the device makes everything appear to move.
+
+![Annotated screenshot: range, contacts, sound, range rings, scan wave, contact and your own position](images/screen-guide.svg)
 
 ### Controls
 
-| Press | Action | On-screen message |
+| Press | Changes | Options |
 |---|---|---|
-| Short press | Sensitivity: LOW -> MED -> HIGH -> EXTRA HIGH | `SENSITIVITY: MED` etc. |
-| Double press (two clicks within 0.3 s) | Brightness: 100% -> 60% -> 30% | `BRIGHTNESS: 60%` etc. |
-| Hold 0.7 s | Range: 6 m -> 4 m -> 2 m | `RANGE: 4 M` etc. |
+| **Short** | Sensitivity | LOW → **MED** → HIGH → EXTRA HIGH |
+| **Double** (second press within 0.3 s) | Brightness | **100%** → 60% → 30% |
+| **Hold** (0.7 s) | Range | **6 m** → 4 m → 2 m |
 
-- A short press takes effect about 0.3 s after release, because the firmware waits to see whether a
-  second click follows.
-- A hold fires while you are still holding. Letting go afterwards does nothing more.
-- Every change plays a click and shows a message for about 1.5 s.
+Defaults are in bold. Each change clicks, shows a message for about 1.5 s, and is saved for next time. A short
+press takes effect 0.3 s after you let go, because the firmware waits to see whether it's a double press:
+
+```mermaid
+flowchart LR
+    P([Press]) --> H{Held for<br>0.7 s?}
+    H -- yes --> R[Range]
+    H -- no --> D{Pressed again<br>within 0.3 s?}
+    D -- yes --> B[Brightness]
+    D -- no --> S[Sensitivity]
+```
+
+The volume has no button. To change it, set `DEFAULT_VOLUME` in `config.h` (0 mute, 1 low, 2 high) and flash again.
+Once you've used the button, the saved volume takes priority, so clear the saved settings first with
+`pio run -e esp32-c5-waveshare -t erase --upload-port COM5`.
+
+### What it can see
+
+![Top view of the radar's 120 degree fan with the 2, 4 and 6 m ranges and the near and ignored zones](images/radar-coverage.svg)
 
 ### Sensitivity modes
 
-Sensitivity sets how strict the false-contact filters are (see [How it works](#false-contact-filters)).
-
 | Mode | Ignores closer than | Frames to confirm (beyond 1.2 m) | Frames to confirm (inside 1.2 m) | Ghost range-rate limit | Use it when |
 |---|---|---|---|---|---|
-| LOW | 700 mm | 8 (~0.7 s) | 14 | 40 cm/s | Ghost contacts are a problem |
-| MED (default) | 500 mm | 5 (~0.45 s) | 10 (~0.9 s) | 50 cm/s | Everyday use (tuned) |
-| HIGH | 350 mm | 3 (~0.3 s) | 6 | 70 cm/s | You want faster response |
-| EXTRA HIGH | 250 mm | 2 (~0.2 s) | 3 | 100 cm/s | You want to see everything; expect ghosts |
+| LOW | 700 mm | 8 (~0.7 s) | 14 | 40 cm/s | You see ghosts |
+| **MED** | 500 mm | 5 (~0.45 s) | 10 (~0.9 s) | 50 cm/s | Everyday use |
+| HIGH | 350 mm | 3 (~0.3 s) | 6 | 70 cm/s | You want closer contacts shown |
+| EXTRA HIGH | 250 mm | 2 (~0.2 s) | 3 | 100 cm/s | You want to see everything, ghosts included |
 
-### Range and brightness
-
-- **Range** (6, 4 or 2 m) sets the distance at the edge of the fan. Contacts beyond it are not drawn.
-  The range rings are labelled to match.
-- **Brightness** sets the backlight PWM: 100%, 60% or 30%.
-
-### The screen
-
-- **Status bar:** RANGE on the left, CONTACTS (number of contacts on screen, red when above 0, `--`
-  when the radar is down) in the centre, SOUND (OFF / LOW / HIGH) on the right.
-- **Fan:** you are the chevron at the bottom centre. Dotted rings mark quarter ranges and dashed lines
-  mark -30, 0 and +30 degrees.
-- **Blips:** a contact flashes red when the scan wave reaches it and fades out over about 0.9 s.
-
-### Settings persist
-
-Sensitivity, brightness, range and volume are saved to flash after every button action and restored
-at power-on. Defaults are MED sensitivity, 100% brightness, 6 m range and low volume. Volume has no
-button; change `DEFAULT_VOLUME` in `config.h` (0 mute, 1 low, 2 high).
+Once confirmed, a person appears when the next scan wave reaches them, which adds up to about 1 s.
+[How the filters work](#false-contact-filters).
 
 ---
 
@@ -344,6 +384,15 @@ or audio failure is logged and boot continues; running out of memory for the ren
 **Loop.** The main loop never sleeps. Each pass it reads any new radar frame and feeds it to the scene,
 polls the button, advances the pulse animation (which may ask for a ping or contact sound) and draws
 one complete frame. The frame rate is however fast a frame can be drawn, about 30 fps.
+
+```mermaid
+flowchart LR
+    R[Radar frame<br>about 11 a second] --> T[Tracking] --> F[Filters] --> P[Pulse cycle] --> D[Renderer] --> L[LCD]
+    P --> A[Audio task] --> S[Speaker]
+    B[Button] -- sensitivity --> F
+    B -- range --> P
+    B -- brightness --> L
+```
 
 ### Radar frames
 
@@ -390,20 +439,34 @@ two dots. Four filters deal with this:
 
 1. **Minimum range.** Anything closer than the mode's minimum range (500 mm on MED) is discarded before
    tracking. That close, it is the holder's own hands or body.
-2. **Confirmation.** A track must be seen in several frames in a row before it is shown: 5 frames
-   (about 0.45 s) on MED. Inside 1200 mm (`RADAR_NEAR_MM`), where the holder's reflections sit, it needs
-   10 frames (about 0.9 s).
-3. **Kinematics (ghost) check.** Over the last 1000 ms of history, the filter compares how fast the
+2. **Kinematics (ghost) check.** Over the last 1000 ms of history, the filter compares how fast the
    track's range changed with the largest Doppler speed the radar reported. A real person walking
    towards or away from you shows Doppler. If the range moved faster than the mode's ghost rate
    (50 cm/s on MED) while Doppler never exceeded 8 cm/s, the track is treated as a ghost: it is hidden
    and must earn its confirmation again from zero. Only a clear mismatch is rejected, and the check
    passes when there is less than about 600 ms of history.
+3. **Confirmation.** A track must be seen in several frames in a row before it is shown: 5 frames
+   (about 0.45 s) on MED. Inside 1200 mm (`RADAR_NEAR_MM`), where the holder's reflections sit, it needs
+   10 frames (about 0.9 s).
 4. **Duplicate merging.** Among confirmed tracks, a track is hidden if a better track (more hits, then
    nearer) looks like the same person: either within a merge radius of 25% of the range, clamped to
    600..1200 mm (side-by-side dots from a rough angle estimate), or on nearly the same bearing (within
    6 degrees) and up to 1500 mm further away (a reflection behind them). A track closer than 600 mm
    (`RADAR_HOLDER_MM`), which is most likely the holder, is never allowed to hide someone further out.
+
+```mermaid
+flowchart TD
+    A[Radar report] --> B{Closer than the<br>minimum range?}
+    B -- yes --> X1[Dropped: your own<br>hands or body]
+    B -- no --> C[Match to the nearest track]
+    C --> D{Range moving, but<br>almost no Doppler?}
+    D -- yes --> X2[Ghost: hidden,<br>starts again from zero]
+    D -- no --> E{Seen in enough<br>frames in a row?}
+    E -- not yet --> X3[Wait]
+    E -- yes --> G{Duplicate of a<br>stronger track?}
+    G -- yes --> X4[Hidden]
+    G -- no --> H[Shown when the next<br>scan wave reaches it]
+```
 
 Finally, a track is drawn only if it is confirmed, not a duplicate, within the selected range and
 inside the +/-60 degree fan.
@@ -478,14 +541,35 @@ with a modulo (`% 3`, or `% 4` for sensitivity), so a corrupt value can't break 
 
 ## 9. Troubleshooting
 
+Start here, with the serial monitor open:
+
+```mermaid
+flowchart TD
+    A{Anything in the<br>serial monitor?} -- no --> A1[Check the port and cable:<br>Upload fails or the monitor shows nothing]
+    A -- yes --> B{Press RST. Does it<br>print hbs ready?}
+    B -- no --> B1[Look the message up<br>in Error lines]
+    B -- yes --> C{Picture on<br>the screen?}
+    C -- no --> C1[Blank screen]
+    C -- yes --> D{NO RADAR<br>warning?}
+    D -- yes --> D1[NO RADAR on screen]
+    D -- no --> E{People<br>shown?}
+    E -- no --> E1[People aren't picked up]
+    E -- "too many" --> E2[A persistent ghost contact]
+```
+
+Jump to: [upload or monitor](#upload-fails-or-the-monitor-shows-nothing) ·
+[error lines](#error-lines) · [blank screen](#blank-screen) · [no radar](#no-radar-on-screen) ·
+[people not picked up](#people-arent-picked-up-or-show-up-late) · [ghosts](#a-persistent-ghost-contact) ·
+[no sound](#no-sound)
+
 ### Blank screen
 
 1. Check the serial log for `[hbs] display init failed` or `[hbs] LCD <step> failed: <error>`.
-2. Make sure the LCD clock is on **GPIO24**, not GPIO6 (see [pins to avoid](#pitfalls-pins-to-avoid)).
+2. Make sure the LCD clock is on **GPIO24**, not GPIO6 (see [pins to avoid](#pins-to-avoid)).
 3. Flash the LCD diagnostic and watch the serial monitor:
    ```sh
-   pio run -e lcd-diag -t upload
-   pio device monitor
+   pio run -e lcd-diag -t upload --upload-port COM5
+   pio device monitor -p COM5 -b 115200
    ```
    It prints the chip, PSRAM and pin map, then runs a cycle and tells you what you should see at each step:
    - **Pin self-test:** drives each LCD pin and times its rise and fall. A pin slower than 1 us is
@@ -509,6 +593,14 @@ If the picture speckles, lower `LCD_SPI_HZ`.
 
 No valid radar frame for 1.5 s. Check the radar's 5 V and GND and the radar TX -> GPIO0 wire. The
 `radar frames` count in the status line should climb about 11 per second.
+
+### No sound
+
+- Check the status bar. If it says SOUND OFF, the saved volume is mute (see [Controls](#controls)).
+- Check the amp's 5 V and GND, then GPIO4 (BCLK), GPIO5 (LRC) and GPIO23 (DIN).
+- Check that the speaker is on the amp's + and - outputs and that SD isn't tied to GND, which mutes the amp.
+- Look for `[hbs] I2S audio init failed` in the monitor.
+- There's no ping while the NO RADAR warning is showing. That's normal.
 
 ### People aren't picked up, or show up late
 
@@ -546,22 +638,24 @@ radar itself is ignoring part of the field; the firmware does not change that se
 
 ### Upload fails or the monitor shows nothing
 
-- Use the board's **UART** USB-C port.
-- Set `upload_port` and `monitor_port` in `platformio.ini` to your port (COM9 is the author's), or
-  remove them. On Windows, check Device Manager for the CH343 port; on Linux, `/dev/ttyACM*` or
-  `/dev/ttyUSB*`.
+- Use the board's **UART** USB-C port. In the case, that's the left one when you look at the rear.
+- Use a USB-C cable that carries data.
+- Give your own port: `--upload-port COM5` to upload and `-p COM5` for the monitor. Without them,
+  `platformio.ini` uses the author's COM9. `pio device list` shows what's connected.
 - The monitor runs at 115200 baud.
+- If the upload can't connect, hold BOOT, tap RST, let go of BOOT and try again.
+  Both buttons are under the board, so in the case you have to take the board out first.
 
 ### The board runs the LCD diagnostic instead of the firmware
 
 You uploaded without `-e`, so both environments were flashed and `lcd-diag` went last. Upload again with
-`pio run -e esp32-c5-waveshare -t upload`.
+`pio run -e esp32-c5-waveshare -t upload --upload-port COM5`.
 
 ### The build pulls Arduino core 4 / ESP-IDF 6 or fails to compile
 
 The `platform` line in `platformio.ini` must stay pinned to the 55.03.313 release zip. If it was changed
 to the "stable" URL, restore it. On Windows, path-length errors are fixed with a short
-`PLATFORMIO_CORE_DIR` (see [section 4](#windows-long-paths)).
+`PLATFORMIO_CORE_DIR` (see [section 3](#windows-path-errors)).
 
 ---
 
@@ -704,6 +798,21 @@ collides with the case or with each other, the lid screw paths are clear, each i
 enough, the screen can slide in under its bars, the radar can drop in from above and nothing sits in
 front of its antennas. It prints `checks: all clear` or a list of problems. Keep the design a plain box
 with heat-set inserts and screws.
+
+### Documentation images
+
+Everything in `docs/images/` except the two photos is generated. You need Python with Pillow, `g++`, `ffmpeg`
+and Blender 5:
+
+```sh
+python tools/make_images.py screens                          # screen stills and the GIF
+blender -b --factory-startup -P case/render.py               # 3D renders (one shot: add -- hero)
+python tools/make_images.py finish                           # numbers the exploded view, converts to JPEG
+python tools/make_diagrams.py                                # SVG diagrams
+```
+
+`make_diagrams.py` reads the pins from `config.h` and stops if the wiring diagram no longer matches. The board,
+radar, amp and speaker in the renders are simplified models.
 
 ---
 

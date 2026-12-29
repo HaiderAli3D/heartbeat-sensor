@@ -41,7 +41,9 @@ See README.md for the hardware and the user-facing controls.
 - `src/display.*`: ST7789 over esp_lcd SPI with DMA and double strip buffers.
 - `src/ld2450.*`: HLK-LD2450 UART frame parser. `src/audio.*`: synthesised SFX to the MAX98357A over I2S.
 - `src/diag/lcd_diag.cpp`: the standalone LCD wiring diagnostic (env `lcd-diag`), kept out of the main build.
-- `case/case.py`: the build123d enclosure. It writes `case/print/*.stl`; `case/out/` holds renders.
+- `case/case.py`: the build123d enclosure. It writes `case/print/*.stl`; `case/out/` holds the assembled STLs.
+- `docs/images/`: generated (except the photos) by `tools/make_images.py`, `case/render.py` (Blender) and
+  `tools/make_diagrams.py`. Rerun them after changing pins, the screen or the case; commands are in the build guide under "Documentation images".
 
 ## Hardware gotchas
 - **GPIO6 is tied to the battery-sense divider (100 nF)** on the Waveshare kit, so it can't carry
