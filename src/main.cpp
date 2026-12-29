@@ -1,7 +1,7 @@
 // =====================================================================
 //  Heartbeat Sensor firmware
 //  Waveshare ESP32-C5-WIFI6-KIT + HLK-LD2450 radar + 2.0" ST7789 LCD + MAX98357A
-//  Power: 3 x AA -> MT3608 boost (5.1 V)
+//  Power: 5 V USB-C into the board
 //
 //  Controls (one button):
 //    short press   cycle sensitivity: low / medium / high / extra high
